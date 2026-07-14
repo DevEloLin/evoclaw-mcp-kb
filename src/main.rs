@@ -79,13 +79,11 @@ async fn run_server(config: Option<PathBuf>, vault: Option<PathBuf>) -> eyre::Re
         "starting evoclaw-mcp-kb"
     );
 
-    // First run (empty index): build synchronously so the first serve has data.
-    // Otherwise serve the persisted index immediately and refresh in background.
-    if index.num_docs() == 0 {
-        refresh::sync_now(index.clone(), sources.clone()).await?;
-    } else {
-        refresh::spawn_background(index.clone(), sources.clone());
-    }
+    // Always refresh in the background and start serving immediately, so a
+    // large source (e.g. a big Feishu wiki crawl) never blocks the MCP
+    // handshake. On a cold index `kb_search` sees an empty index until the
+    // first refresh completes; subsequent runs serve the persisted index.
+    refresh::spawn_background(index.clone(), sources.clone());
 
     let service = KbService::new(index, (*sources).clone(), config.max_results)
         .serve(stdio())

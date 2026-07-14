@@ -13,6 +13,10 @@ Sources today:
 The BM25 engine lives in the shared crate
 [`evoclaw-kb-core`](https://github.com/DevEloLin/evoclaw-kb-core).
 
+> **New here?** Read [`OVERVIEW.md`](OVERVIEW.md) first — how the pieces fit,
+> the install order (you need a configured EvoClaw + LLM key **first**), and
+> what works today vs. what's still a skeleton. 中文总览也在其中。
+
 ## No deployment
 
 This is an **stdio** MCP server. EvoClaw spawns it on demand as a child

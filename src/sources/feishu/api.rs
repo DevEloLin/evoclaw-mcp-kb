@@ -55,7 +55,12 @@ impl RealFeishuApi {
 
     /// Cached tenant_access_token, refreshed shortly before expiry.
     fn token(&self) -> Result<String> {
-        if let Some((t, exp)) = self.token.read().unwrap().as_ref() {
+        if let Some((t, exp)) = self
+            .token
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+        {
             if Instant::now() < *exp {
                 return Ok(t.clone());
             }
@@ -81,7 +86,10 @@ impl RealFeishuApi {
             .ok_or_else(|| eyre::eyre!("no tenant_access_token in auth response"))?;
         let ttl = Duration::from_secs(resp.expire.unwrap_or(7200));
         let exp = Instant::now() + ttl.saturating_sub(TOKEN_MARGIN);
-        *self.token.write().unwrap() = Some((token.clone(), exp));
+        *self
+            .token
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((token.clone(), exp));
         Ok(token)
     }
 

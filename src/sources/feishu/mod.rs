@@ -60,13 +60,22 @@ impl DocSource for FeishuSource {
                 out.push((node.obj_token, node.edit_time));
             }
         }
-        *self.meta.write().unwrap() = meta;
+        *self
+            .meta
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = meta;
         Ok(out)
     }
 
     fn load(&self, id: &str) -> Result<Document> {
         let content = self.api.get_doc_raw(id)?;
-        let cached = self.meta.read().unwrap().get(id).cloned().unwrap_or_default();
+        let cached = self
+            .meta
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(id)
+            .cloned()
+            .unwrap_or_default();
         let title = if cached.title.is_empty() {
             first_line(&content)
         } else {

@@ -107,45 +107,51 @@ fn unified_search_and_read_over_stdio() {
     assert!(names.contains(&"kb_search".to_string()));
     assert!(names.contains(&"kb_read".to_string()));
 
-    // Chinese query + tag filter -> the cooking note, tagged with its source.
-    s.send(json!({
-        "jsonrpc":"2.0","id":3,"method":"tools/call",
-        "params":{"name":"kb_search","arguments":{"query":"提鲜","tags":["cooking"]}}
-    }));
-    let r = s.recv_id(3);
-    let hits: Value =
-        serde_json::from_str(r["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    // Indexing now runs in the background, so poll kb_search until the
+    // cooking note becomes searchable (the tiny fixture indexes in <1s).
+    let mut id = 3;
+    let hits = loop {
+        s.send(json!({
+            "jsonrpc":"2.0","id":id,"method":"tools/call",
+            "params":{"name":"kb_search","arguments":{"query":"提鲜","tags":["cooking"]}}
+        }));
+        let r = s.recv_id(id);
+        id += 1;
+        let hits: Value =
+            serde_json::from_str(r["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        if !hits.as_array().unwrap().is_empty() {
+            break hits;
+        }
+        assert!(id < 40, "index never became ready");
+        std::thread::sleep(Duration::from_millis(200));
+    };
     assert_eq!(hits.as_array().unwrap().len(), 1);
     assert_eq!(hits[0]["source"], "obsidian");
     assert_eq!(hits[0]["id"], "cook.md");
 
     // Read it back by source + id.
     s.send(json!({
-        "jsonrpc":"2.0","id":4,"method":"tools/call",
+        "jsonrpc":"2.0","id":id,"method":"tools/call",
         "params":{"name":"kb_read","arguments":{"source":"obsidian","id":"cook.md"}}
     }));
-    assert!(s.recv_id(4)["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("提鲜"));
+    let r = s.recv_id(id);
+    id += 1;
+    assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("提鲜"));
 
     // Unknown source is rejected.
     s.send(json!({
-        "jsonrpc":"2.0","id":5,"method":"tools/call",
+        "jsonrpc":"2.0","id":id,"method":"tools/call",
         "params":{"name":"kb_read","arguments":{"source":"nope","id":"x"}}
     }));
-    assert!(s.recv_id(5)["error"]["message"]
-        .as_str()
-        .unwrap()
-        .contains("unknown source"));
+    let r = s.recv_id(id);
+    id += 1;
+    assert!(r["error"]["message"].as_str().unwrap().contains("unknown source"));
 
     // Path traversal via a crafted id is rejected.
     s.send(json!({
-        "jsonrpc":"2.0","id":6,"method":"tools/call",
+        "jsonrpc":"2.0","id":id,"method":"tools/call",
         "params":{"name":"kb_read","arguments":{"source":"obsidian","id":"../secret.md"}}
     }));
-    assert!(s.recv_id(6)["error"]["message"]
-        .as_str()
-        .unwrap()
-        .contains("escape"));
+    let r = s.recv_id(id);
+    assert!(r["error"]["message"].as_str().unwrap().contains("escape"));
 }
