@@ -1,8 +1,8 @@
 # EvoClaw 知识库 + 企业微信方案总览 · Solution Overview
 
-一句话：**让 AI 用你的公司知识库回答问题**。终局是「企业微信外部群里客户提问，机器人查知识库自动回答」。
+一句话：**让 AI 用你的公司知识库回答问题**，并能在企业微信**内部群**里自动答员工。
 
-> ⚠️ **今天能用的是"知识库问答"这一半**；企业微信外部群自动回复目前是**骨架 + 平台可行性未验证**（详见 `evoclaw-plugin-wecom`）。别为了"企微自动答客户"直接上生产——先做租户可行性验证。
+> ⚠️ **重要平台限制**：企业微信官方 API **无法在「外部客户群」做可编程自动回复**（智能机器人只认企业成员、进不了客户群；会话存档是 Linux-only 审计 SDK）。所以通道定位为 **内部企业群员工助手**。知识库问答这一半已完整可用；企微 aibot 收发已实现但**待真实租户验证**。
 
 ## 四个组件怎么拼
 
@@ -43,7 +43,8 @@
 | 知识库问答（Obsidian 源） | ✅ 立即可用 |
 | 知识库问答（飞书源） | ✅ 代码就绪；需企业自建应用前置（见 SETUP.md） |
 | 在 EvoClaw agent 里用 `mcp__kb__kb_search` 回答 | ✅ 可用 |
-| 企业微信外部群自动回复 | 🟡 骨架；平台可行性未验证；今天可跑 `stdin→KB→stdout` 演示 |
+| 企业微信**内部群**员工助手 | 🟡 aibot 长连接收发已实现；待真实租户验证；可跑 `stdin→KB→stdout` 演示 |
+| 企业微信**外部客户群**自动回复 | ❌ 官方 API 做不到（平台限制），非本方案范围 |
 
 ## 谁配、谁用
 
@@ -77,13 +78,14 @@ evoclaw-mcp-kb doctor
 
 ## English summary
 
-**What it is:** make an AI answer from your company knowledge base; end goal is a
-WeCom (企业微信) bot that auto-answers customers in external groups.
+**What it is:** make an AI answer from your company knowledge base, and auto-reply
+to employees in WeCom (企业微信) **internal** groups.
 
-**Today** the knowledge-base half works (Obsidian instantly; Feishu needs a
-self-built app). The WeCom external-group auto-reply is a **skeleton with
-unverified platform feasibility** — don't deploy it for that purpose before a
-tenant feasibility check.
+**Platform limit:** WeCom's official APIs **cannot** run a programmable bot in
+**external customer groups** — so the channel targets internal groups. The
+knowledge-base half works today (Obsidian instantly; Feishu needs a self-built
+app); the WeCom aibot ingest/egress is implemented but unverified without a live
+tenant.
 
 **Install order:** (0) install + configure **EvoClaw** with an LLM provider + API
 key first — the KB is inert without it; (1) `evoclaw-kb-core` is a library, no
