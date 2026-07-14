@@ -1,5 +1,7 @@
 # evoclaw-mcp-kb
 
+English · [中文](README.zh.md)
+
 A unified, multi-source **knowledge-base MCP server** for the
 [EvoClaw](https://github.com/DevEloLin/evoclaw) agent runtime. It indexes
 your company knowledge from several sources into **one** BM25 index and gives

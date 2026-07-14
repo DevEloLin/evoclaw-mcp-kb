@@ -1,5 +1,7 @@
 # Setup guide
 
+English · [中文](SETUP.zh.md)
+
 The fastest path: run the wizard, then the doctor.
 
 ```bash
