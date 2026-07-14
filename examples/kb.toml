@@ -1,0 +1,21 @@
+# Example evoclaw-mcp-kb config. Copy somewhere (e.g. ~/.evoclaw/kb.toml),
+# edit the sources, and point the MCP registration at it (see README).
+
+# Default number of kb_search results (capped at 25).
+max_results = 8
+
+# An Obsidian vault (local markdown). Add as many sources as you like.
+[[source]]
+kind   = "obsidian"
+vault  = "/absolute/path/to/YourVault"
+# exclude = ["private/**", "templates/**"]
+
+# A Feishu wiki. The app secret is read from an env var, never stored here.
+# Prerequisites: a self-built app with wiki:wiki:readonly + docx:document:readonly
+# + drive:drive:readonly, admin-approved, added as a member of each space.
+[[source]]
+kind           = "feishu"
+app_id         = "cli_xxxxxxxxxxxx"
+app_secret_env = "FEISHU_APP_SECRET"
+spaces         = ["7xxxxxxxxxxxxxxx"]
+# base_url = "https://open.larksuite.com"   # Lark international; omit for Feishu

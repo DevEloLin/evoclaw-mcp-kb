@@ -1,0 +1,51 @@
+[package]
+name = "evoclaw-mcp-kb"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Unified multi-source knowledge-base MCP server (Obsidian + Feishu) for the EvoClaw agent runtime"
+license = "MIT"
+repository = "https://github.com/DevEloLin/evoclaw-mcp-kb"
+readme = "README.md"
+
+[[bin]]
+name = "evoclaw-mcp-kb"
+path = "src/main.rs"
+
+[dependencies]
+# Shared BM25 engine. Local path during development; switch to a git
+# dependency (DevEloLin/evoclaw-kb-core) before publishing.
+evoclaw-kb-core = { path = "../evoclaw-kb-core" }
+
+rmcp = { version = "0.3", features = ["server", "transport-io", "macros"] }
+schemars = "1.0"
+
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+toml = "0.8"
+clap = { version = "4", features = ["derive", "env"] }
+
+# obsidian source: vault scan + markdown parsing
+walkdir = "2"
+globset = "0.4"
+regex = "1"
+pulldown-cmark = "0.12"
+
+# feishu source: HTTP client (blocking; called from sync/spawn_blocking)
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+
+directories = "5"
+eyre = "0.6"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tempfile = "3"
+serial_test = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

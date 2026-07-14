@@ -1,0 +1,95 @@
+# evoclaw-mcp-kb
+
+A unified, multi-source **knowledge-base MCP server** for the
+[EvoClaw](https://github.com/DevEloLin/evoclaw) agent runtime. It indexes
+your company knowledge from several sources into **one** BM25 index and gives
+the agent a single pair of tools — `kb_search` and `kb_read` — so it searches
+across everything at once, with **Chinese word segmentation** (jieba).
+
+Sources today:
+- **Obsidian** — a local markdown vault.
+- **Feishu / Lark** — wiki spaces, pulled via the Open Platform API.
+
+The BM25 engine lives in the shared crate
+[`evoclaw-kb-core`](https://github.com/DevEloLin/evoclaw-kb-core).
+
+## No deployment
+
+This is an **stdio** MCP server. EvoClaw spawns it on demand as a child
+process — no port, no HTTPS, no service to run. You install a binary and point
+one config file at your sources.
+
+## Install
+
+```bash
+cd evoclaw-mcp-kb
+cargo install --path .
+```
+
+## Register with EvoClaw
+
+Write a config listing your sources (see [`examples/kb.toml`](examples/kb.toml)),
+then register the server:
+
+```toml
+# ~/.evoclaw/mcp/kb.toml
+id      = "kb"
+name    = "Knowledge Base"
+command = "evoclaw-mcp-kb"
+args    = ["--config", "/Users/you/.evoclaw/kb.toml"]
+```
+
+For a single Obsidian vault you can skip the config file:
+
+```toml
+args = ["--vault", "/absolute/path/to/YourVault"]
+```
+
+Verify: `evoclaw mcp test kb`. The agent now has `mcp__kb__kb_search` and
+`mcp__kb__kb_read`.
+
+## Tools
+
+### `kb_search`
+Unified BM25 search across all sources. Returns a JSON array of hits, each with
+`source`, `id`, `title`, `score`, `tags`, `snippet`.
+
+| arg | type | notes |
+|-----|------|-------|
+| `query` | string (required) | full-text query; Chinese is word-segmented |
+| `limit` | int | default `max_results`, capped at 25 |
+| `tags` | string[] | keep notes carrying **any** listed tag |
+| `source` | string | restrict to one source (`obsidian`, `feishu`, ...) |
+| `path_prefix` | string | keep notes whose id starts with this prefix |
+
+### `kb_read`
+Read a note's full content by the `source` + `id` from a `kb_search` hit.
+Obsidian supports an optional `section` (heading slice); Obsidian reads are
+confined to the vault.
+
+## How indexing works
+
+On first run (empty index) the server builds the index synchronously, then
+serves. On later runs it serves the persisted index **immediately** and
+refreshes in the **background** — so session startup never blocks on a large
+Feishu crawl. Refresh is incremental per source by edit-time, and a source
+that is temporarily unavailable is skipped (its slice of the index is left
+intact, never wiped).
+
+## Feishu prerequisites
+
+1. Create a 自建应用 (self-built app); note App ID/Secret.
+2. Enable scopes: `wiki:wiki:readonly`, `docx:document:readonly`, `drive:drive:readonly`.
+3. Publish and get enterprise-admin approval.
+4. Add the app as a member of each wiki space you want indexed.
+5. Export the secret: `export FEISHU_APP_SECRET=...` (matching `app_secret_env`).
+
+## Development
+
+```bash
+cargo test    # unit + MCP protocol e2e (Obsidian); Feishu is mock-tested
+```
+
+## License
+
+MIT
