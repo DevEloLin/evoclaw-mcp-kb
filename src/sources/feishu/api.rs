@@ -113,9 +113,15 @@ impl RealFeishuApi {
 
 impl FeishuApi for RealFeishuApi {
     fn list_space_nodes(&self, space_id: &str) -> Result<Vec<FeishuNode>> {
+        const MAX_PAGES: usize = 1000;
         let mut out = Vec::new();
         let mut page_token = String::new();
+        let mut pages = 0usize;
         loop {
+            pages += 1;
+            if pages > MAX_PAGES {
+                bail!("wiki {space_id}: exceeded {MAX_PAGES} pages, aborting to avoid a loop");
+            }
             let path = format!("/open-apis/wiki/v2/spaces/{space_id}/nodes");
             let mut query: Vec<(&str, &str)> = vec![("page_size", "50")];
             if !page_token.is_empty() {
@@ -138,14 +144,15 @@ impl FeishuApi for RealFeishuApi {
                     edit_time: parse_time(&item["obj_edit_time"]),
                 });
             }
-            if data["has_more"].as_bool().unwrap_or(false) {
-                page_token = data["page_token"].as_str().unwrap_or("").to_string();
-                if page_token.is_empty() {
-                    break;
-                }
-            } else {
+            if !data["has_more"].as_bool().unwrap_or(false) {
                 break;
             }
+            let next = data["page_token"].as_str().unwrap_or("").to_string();
+            // Stop if the cursor is empty or fails to advance (guards a loop).
+            if next.is_empty() || next == page_token {
+                break;
+            }
+            page_token = next;
         }
         Ok(out)
     }
@@ -153,7 +160,12 @@ impl FeishuApi for RealFeishuApi {
     fn get_doc_raw(&self, obj_token: &str) -> Result<String> {
         let path = format!("/open-apis/docx/v1/documents/{obj_token}/raw_content");
         let v = self.get_json(&path, &[])?;
-        Ok(v["data"]["content"].as_str().unwrap_or("").to_string())
+        // Error (not empty string) when content is absent, so sync leaves the
+        // doc un-indexed and retries it instead of caching an empty document.
+        v["data"]["content"]
+            .as_str()
+            .map(|s| s.to_string())
+            .ok_or_else(|| eyre::eyre!("doc {obj_token}: response had no data.content"))
     }
 }
 

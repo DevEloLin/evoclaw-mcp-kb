@@ -120,7 +120,8 @@ impl DocSource for ObsidianSource {
     fn read(&self, id: &str, section: Option<&str>) -> Result<String> {
         let path = self.resolve(id)?;
         let content = std::fs::read_to_string(&path)?;
-        match section {
+        // Treat a blank section as "no section" → return the whole note.
+        match section.map(str::trim).filter(|s| !s.is_empty()) {
             Some(s) => parse::section_slice(&content, s)
                 .ok_or_else(|| eyre::eyre!("section not found: {id}#{s}")),
             None => Ok(content),

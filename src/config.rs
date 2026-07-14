@@ -96,17 +96,73 @@ impl Config {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         for s in &self.sources {
             match s {
-                SourceConfig::Obsidian { vault, .. } => {
+                SourceConfig::Obsidian {
+                    vault,
+                    include,
+                    exclude,
+                } => {
                     "obsidian".hash(&mut h);
                     vault.hash(&mut h);
+                    include.hash(&mut h);
+                    exclude.hash(&mut h);
                 }
-                SourceConfig::Feishu { app_id, spaces, .. } => {
+                SourceConfig::Feishu {
+                    app_id,
+                    spaces,
+                    base_url,
+                    ..
+                } => {
                     "feishu".hash(&mut h);
                     app_id.hash(&mut h);
                     spaces.hash(&mut h);
+                    // base_url distinguishes Feishu (国内) from Lark so the two
+                    // tenants never share an index cache.
+                    base_url.hash(&mut h);
                 }
             }
         }
         format!("{:016x}", h.finish())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn feishu(base: Option<&str>) -> Config {
+        Config {
+            cache_dir: None,
+            max_results: 8,
+            sources: vec![SourceConfig::Feishu {
+                app_id: "cli".into(),
+                app_secret_env: "S".into(),
+                spaces: vec!["sp".into()],
+                base_url: base.map(String::from),
+            }],
+        }
+    }
+
+    #[test]
+    fn feishu_and_lark_use_different_cache_dirs() {
+        let feishu_dir = feishu(None).resolve_cache_dir();
+        let lark_dir = feishu(Some("https://open.larksuite.com")).resolve_cache_dir();
+        assert_ne!(feishu_dir, lark_dir, "distinct tenants must not share an index");
+    }
+
+    #[test]
+    fn obsidian_exclude_globs_change_cache_dir() {
+        let mk = |exclude: Vec<&str>| {
+            Config {
+                cache_dir: None,
+                max_results: 8,
+                sources: vec![SourceConfig::Obsidian {
+                    vault: PathBuf::from("/v"),
+                    include: vec![],
+                    exclude: exclude.into_iter().map(String::from).collect(),
+                }],
+            }
+            .resolve_cache_dir()
+        };
+        assert_ne!(mk(vec![]), mk(vec!["private/**"]));
     }
 }

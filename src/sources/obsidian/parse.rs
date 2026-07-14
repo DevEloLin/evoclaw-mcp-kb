@@ -59,13 +59,22 @@ pub fn parse(rel_path: &str, content: &str) -> Parsed {
 /// Returns `None` if a requested section heading is not found.
 pub fn section_slice(content: &str, section: &str) -> Option<String> {
     let want = section.trim().to_lowercase();
+    if want.is_empty() {
+        return None;
+    }
     let lines: Vec<&str> = content.lines().collect();
-    let (start, level) = lines.iter().enumerate().find_map(|(i, line)| {
-        heading(line).and_then(|(lvl, text)| {
-            let text = text.to_lowercase();
-            (text == want || text.contains(&want)).then_some((i, lvl))
-        })
-    })?;
+    let headings: Vec<(usize, usize, String)> = lines
+        .iter()
+        .enumerate()
+        .filter_map(|(i, line)| heading(line).map(|(lvl, t)| (i, lvl, t.to_lowercase())))
+        .collect();
+    // Prefer an exact heading match; fall back to substring so "a" doesn't
+    // silently hijack "Alpha" when an exact "a" exists.
+    let (start, level) = headings
+        .iter()
+        .find(|(_, _, t)| *t == want)
+        .or_else(|| headings.iter().find(|(_, _, t)| t.contains(&want)))
+        .map(|(i, lvl, _)| (*i, *lvl))?;
     let end = lines
         .iter()
         .enumerate()
@@ -222,5 +231,16 @@ mod tests {
         let s = section_slice(md, "Alpha").unwrap();
         assert!(s.contains("aaa") && !s.contains("bbb"));
         assert!(section_slice(md, "Missing").is_none());
+    }
+
+    #[test]
+    fn section_slice_empty_is_none_and_prefers_exact() {
+        assert!(section_slice("# H\nx\n", "").is_none());
+        assert!(section_slice("# H\nx\n", "   ").is_none());
+
+        // Exact "A" wins over substring match into "Alpha".
+        let md = "# Alpha\naaa\n# A\nbbb\n";
+        let s = section_slice(md, "A").unwrap();
+        assert!(s.contains("bbb") && !s.contains("aaa"));
     }
 }
