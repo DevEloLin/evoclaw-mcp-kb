@@ -13,9 +13,9 @@ name = "evoclaw-mcp-kb"
 path = "src/main.rs"
 
 [dependencies]
-# Shared BM25 engine. Local path during development; switch to a git
-# dependency (DevEloLin/evoclaw-kb-core) before publishing.
-evoclaw-kb-core = { path = "../evoclaw-kb-core" }
+# Shared BM25 engine (published). Cargo.lock pins the exact commit; for
+# local co-development, override with a [patch] path dependency.
+evoclaw-kb-core = { git = "https://github.com/DevEloLin/evoclaw-kb-core.git", branch = "main" }
 
 rmcp = { version = "0.3", features = ["server", "transport-io", "macros"] }
 schemars = "1.0"

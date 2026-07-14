@@ -538,6 +538,7 @@ dependencies = [
 [[package]]
 name = "evoclaw-kb-core"
 version = "0.1.0"
+source = "git+https://github.com/DevEloLin/evoclaw-kb-core.git?branch=main#28e43d753b99eedb8cad3df1b6cdf4786d6b7658"
 dependencies = [
  "eyre",
  "serde",
