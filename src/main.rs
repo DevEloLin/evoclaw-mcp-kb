@@ -1,15 +1,20 @@
 //! evoclaw-mcp-kb — unified multi-source knowledge-base MCP server.
-//! Speaks MCP over stdio; spawned on demand by the EvoClaw MCP client.
+//!
+//! With no subcommand it runs the MCP server over stdio (how EvoClaw spawns
+//! it). `setup` is an interactive config wizard; `doctor` health-checks the
+//! configured sources.
 
 mod config;
+mod doctor;
 mod mcp;
 mod refresh;
+mod setup;
 mod sources;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use clap::Parser;
+use clap::{Parser, Subcommand};
 use rmcp::{transport::stdio, ServiceExt};
 
 use crate::config::Config;
@@ -22,17 +27,38 @@ use crate::mcp::KbService;
     about = "Unified multi-source knowledge-base MCP server (Obsidian + Feishu)"
 )]
 struct Cli {
-    /// Path to a TOML config with one or more [[source]] entries.
-    #[arg(long)]
+    #[command(subcommand)]
+    command: Option<Command>,
+
+    /// (server) Path to a TOML config with one or more [[source]] entries.
+    #[arg(long, global = true)]
     config: Option<PathBuf>,
 
-    /// Shortcut: index a single Obsidian vault (mutually exclusive with --config).
-    #[arg(long, env = "EVOCLAW_OBSIDIAN_VAULT")]
+    /// (server) Shortcut: index a single Obsidian vault.
+    #[arg(long, global = true, env = "EVOCLAW_OBSIDIAN_VAULT")]
     vault: Option<PathBuf>,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Interactive wizard: write kb.toml and register with EvoClaw.
+    Setup,
+    /// Check every configured source is reachable and print fixes.
+    Doctor,
 }
 
 #[tokio::main]
 async fn main() -> eyre::Result<()> {
+    let cli = Cli::parse();
+
+    match cli.command {
+        Some(Command::Setup) => setup::run(),
+        Some(Command::Doctor) => doctor::run(cli.config, cli.vault),
+        None => run_server(cli.config, cli.vault).await,
+    }
+}
+
+async fn run_server(config: Option<PathBuf>, vault: Option<PathBuf>) -> eyre::Result<()> {
     // Logs to stderr; stdout is reserved for the MCP JSON-RPC stream.
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
@@ -42,8 +68,7 @@ async fn main() -> eyre::Result<()> {
         )
         .init();
 
-    let cli = Cli::parse();
-    let config = Config::load(cli.config, cli.vault)?;
+    let config = Config::load(config, vault)?;
     let cache_dir = config.resolve_cache_dir();
 
     let index = Arc::new(evoclaw_kb_core::KbIndex::open(&cache_dir)?);

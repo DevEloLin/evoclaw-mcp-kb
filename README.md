@@ -26,10 +26,23 @@ cd evoclaw-mcp-kb
 cargo install --path .
 ```
 
-## Register with EvoClaw
+## Quick start (recommended)
 
-Write a config listing your sources (see [`examples/kb.toml`](examples/kb.toml)),
-then register the server:
+Let the wizard write and register the config for you, then health-check it:
+
+```bash
+evoclaw-mcp-kb setup     # asks a few questions; writes kb.toml + ~/.evoclaw/mcp/kb.toml
+evoclaw-mcp-kb doctor    # verifies every source is reachable, with fixes for anything broken
+evoclaw mcp test kb      # confirm EvoClaw can spawn it
+```
+
+The agent now has `mcp__kb__kb_search` and `mcp__kb__kb_read`. Full details,
+including the Feishu admin steps, are in [`SETUP.md`](SETUP.md).
+
+## Manual registration
+
+Prefer to hand-write it? Create a config (see [`examples/kb.toml`](examples/kb.toml))
+and register the server:
 
 ```toml
 # ~/.evoclaw/mcp/kb.toml
@@ -39,14 +52,11 @@ command = "evoclaw-mcp-kb"
 args    = ["--config", "/Users/you/.evoclaw/kb.toml"]
 ```
 
-For a single Obsidian vault you can skip the config file:
+For a single Obsidian vault, skip the config file entirely:
 
 ```toml
 args = ["--vault", "/absolute/path/to/YourVault"]
 ```
-
-Verify: `evoclaw mcp test kb`. The agent now has `mcp__kb__kb_search` and
-`mcp__kb__kb_read`.
 
 ## Tools
 
