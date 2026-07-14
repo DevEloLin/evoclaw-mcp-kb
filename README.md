@@ -25,6 +25,13 @@ one config file at your sources.
 
 ## Install
 
+Prebuilt binaries for **Linux (x86_64/arm64), macOS (arm64/x86_64), and
+Windows (x86_64)** are attached to each
+[GitHub Release](https://github.com/DevEloLin/evoclaw-mcp-kb/releases) — download,
+unpack, and put `evoclaw-mcp-kb` (or `evoclaw-mcp-kb.exe`) on your PATH.
+
+Or build from source (needs a Rust toolchain):
+
 ```bash
 cd evoclaw-mcp-kb
 cargo install --path .
